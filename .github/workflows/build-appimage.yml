@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-linux-appimage-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-appimage:
     runs-on: ubuntu-22.04
@@ -20,7 +24,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pip python3-tk wget file
+          sudo apt-get install -y python3-pip python3-tk wget file appstream
 
       - name: Install Python packages & PyInstaller
         run: |
@@ -29,11 +33,11 @@ jobs:
 
       - name: Build binary with PyInstaller
         run: |
-          pyinstaller --onedir --windowed --name ListenerSender --collect-submodules zeroconf app.py
+          pyinstaller --onedir --windowed --name ListenerSender --collect-submodules zeroconf --collect-all customtkinter app.py
 
       - name: Assemble AppDir
         run: |
-          mkdir -p AppDir/usr/bin
+          mkdir -p AppDir/usr/bin AppDir/usr/share/metainfo
           cp -r dist/ListenerSender/* AppDir/usr/bin/
           cp assets/listener-sender.png AppDir/listener-sender.png
 
@@ -47,12 +51,30 @@ jobs:
           cat << 'EOF' > AppDir/listener-sender.desktop
           [Desktop Entry]
           Name=Listener Sender
-          Comment=Stream Linux system audio to iPad Listener Dock over Wi-Fi
+          Comment=Stream Linux audio to iPad & use iPad as External Mic
           Exec=ListenerSender
           Icon=listener-sender
           Type=Application
           Categories=AudioVideo;Audio;
           Terminal=false
+          EOF
+
+          cat << 'EOF' > AppDir/usr/share/metainfo/listener-sender.appdata.xml
+          <?xml version="1.0" encoding="UTF-8"?>
+          <component type="desktop-application">
+            <id>io.github.listener_sender</id>
+            <metadata_license>CC0-1.0</metadata_license>
+            <project_license>MIT</project_license>
+            <name>Listener Sender</name>
+            <summary>Stream Linux system audio to iPad and use iPad as a wireless external microphone</summary>
+            <description>
+              <p>Turns an iPad into a low-latency Wi-Fi speaker dock and wireless external microphone with hardware echo and noise cancellation for Linux (PipeWire/PulseAudio).</p>
+            </description>
+            <launchable type="desktop-id">listener-sender.desktop</launchable>
+            <provides>
+              <binary>ListenerSender</binary>
+            </provides>
+          </component>
           EOF
 
       - name: Package AppImage
