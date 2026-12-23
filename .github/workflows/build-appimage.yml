@@ -48,7 +48,7 @@ jobs:
           EOF
           chmod +x AppDir/AppRun
 
-          cat << 'EOF' > AppDir/listener-sender.desktop
+          cat << 'EOF' > AppDir/io.github.listener_sender.desktop
           [Desktop Entry]
           Name=Listener Sender
           Comment=Stream Linux audio to iPad & use iPad as External Mic
@@ -59,7 +59,7 @@ jobs:
           Terminal=false
           EOF
 
-          cat << 'EOF' > AppDir/usr/share/metainfo/listener-sender.appdata.xml
+          cat << 'EOF' > AppDir/usr/share/metainfo/io.github.listener_sender.metainfo.xml
           <?xml version="1.0" encoding="UTF-8"?>
           <component type="desktop-application">
             <id>io.github.listener_sender</id>
@@ -70,7 +70,8 @@ jobs:
             <description>
               <p>Turns an iPad into a low-latency Wi-Fi speaker dock and wireless external microphone with hardware echo and noise cancellation for Linux (PipeWire/PulseAudio).</p>
             </description>
-            <launchable type="desktop-id">listener-sender.desktop</launchable>
+            <launchable type="desktop-id">io.github.listener_sender.desktop</launchable>
+            <content_rating type="oars-1.1"/>
             <provides>
               <binary>ListenerSender</binary>
             </provides>
