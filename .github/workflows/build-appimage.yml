@@ -1,0 +1,74 @@
+name: Build Linux ListenerSender AppImage
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-appimage:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pip python3-tk wget file
+
+      - name: Install Python packages & PyInstaller
+        run: |
+          python3 -m pip install --upgrade pip
+          pip3 install -r requirements.txt pyinstaller
+
+      - name: Build binary with PyInstaller
+        run: |
+          pyinstaller --onedir --windowed --name ListenerSender --collect-submodules zeroconf app.py
+
+      - name: Assemble AppDir
+        run: |
+          mkdir -p AppDir/usr/bin
+          cp -r dist/ListenerSender/* AppDir/usr/bin/
+          cp assets/listener-sender.png AppDir/listener-sender.png
+
+          cat << 'EOF' > AppDir/AppRun
+          #!/bin/bash
+          HERE="$(dirname "$(readlink -f "${0}")")"
+          exec "${HERE}/usr/bin/ListenerSender" "$@"
+          EOF
+          chmod +x AppDir/AppRun
+
+          cat << 'EOF' > AppDir/listener-sender.desktop
+          [Desktop Entry]
+          Name=Listener Sender
+          Comment=Stream Linux system audio to iPad Listener Dock over Wi-Fi
+          Exec=ListenerSender
+          Icon=listener-sender
+          Type=Application
+          Categories=AudioVideo;Audio;
+          Terminal=false
+          EOF
+
+      - name: Package AppImage
+        run: |
+          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run AppDir ListenerSender-x86_64.AppImage
+
+      - name: Upload AppImage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ListenerSender-Linux-AppImage
+          path: ListenerSender-x86_64.AppImage
+
+      - name: Publish to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ListenerSender-x86_64.AppImage
